@@ -58,7 +58,7 @@ mae-l1-provisioning-bot/
 
 ### 1. Clone & Install
 ```bash
-git clone <your-public-github-repo-url>
+git clone https://github.com/ezzG0D/mae-l1-provisioning-bot.git
 cd mae-l1-provisioning-bot
 python3 -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
