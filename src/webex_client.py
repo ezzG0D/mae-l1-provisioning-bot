@@ -57,12 +57,21 @@ class WebexClient:
         resp.raise_for_status()
         return resp.json()
 
-    def list_messages(self, room_id: str, max_items: int = 5) -> List[Dict[str, Any]]:
-        """List recent messages in a Webex room (used in Polling mode)."""
+    def list_messages(
+        self, room_id: str, max_items: int = 5, mentioned_only: bool = True
+    ) -> List[Dict[str, Any]]:
+        """List recent messages in a Webex room (used in Polling mode).
+
+        In Webex group spaces, bot accounts must pass mentionedPeople=me or
+        Webex returns HTTP 403 Forbidden for privacy enforcement.
+        """
+        params: Dict[str, Any] = {"roomId": room_id, "max": max_items}
+        if mentioned_only:
+            params["mentionedPeople"] = "me"
         resp = self._get_http().get(
             f"{self.api_base}/messages",
             headers=self.headers,
-            params={"roomId": room_id, "max": max_items},
+            params=params,
             timeout=self.timeout,
         )
         resp.raise_for_status()

@@ -49,6 +49,11 @@ class WebexClientTests(unittest.TestCase):
         items = client.list_messages("room-abc", max_items=5)
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["text"], "/status")
+        _, kwargs = mock_http.get.call_args
+        self.assertEqual(
+            kwargs["params"],
+            {"roomId": "room-abc", "max": 5, "mentionedPeople": "me"},
+        )
 
 
 if __name__ == "__main__":
