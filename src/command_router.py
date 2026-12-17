@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import shlex
 from typing import Callable, Dict, List, Optional
 
@@ -47,7 +48,8 @@ class CommandRouter:
                 return None
             text = text[slash_idx:].strip()
 
-        # Normalize smart/curly quotes from Webex rich-text copy/paste
+        # Decode Webex HTML entities (e.g. &quot;) and normalize smart quotes
+        text = html.unescape(text)
         text = (
             text.replace("\u201c", '"')
             .replace("\u201d", '"')
