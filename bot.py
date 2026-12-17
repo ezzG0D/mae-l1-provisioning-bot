@@ -24,6 +24,17 @@ logging.basicConfig(
 LOGGER = logging.getLogger("mae-l1-bot")
 
 
+def _backoff_seconds(exc: Exception, default_sec: int = 10) -> int:
+    """Respect Webex Retry-After header on HTTP 429 rate limits."""
+    resp = getattr(exc, "response", None)
+    if resp is not None and getattr(resp, "status_code", None) == 429:
+        retry_after = resp.headers.get("Retry-After")
+        if retry_after and str(retry_after).isdigit():
+            return max(int(retry_after) + 1, default_sec)
+        return 30
+    return default_sec
+
+
 def run_polling_mode(config: AppConfig, webex: WebexClient, router: CommandRouter) -> None:
     """Poll the configured Webex room for new slash commands."""
     if not config.webex_room_id:
@@ -34,9 +45,22 @@ def run_polling_mode(config: AppConfig, webex: WebexClient, router: CommandRoute
     bot_name = me.get("displayName", "Mae Team L1 Bot")
     LOGGER.info("Authenticated as %s (%s). Starting polling mode...", bot_name, bot_id)
 
-    seen_ids: Set[str] = {
-        m["id"] for m in webex.list_messages(config.webex_room_id, max_items=10) if "id" in m
-    }
+    seen_ids: Set[str] = set()
+    while True:
+        try:
+            seen_ids = {
+                m["id"]
+                for m in webex.list_messages(config.webex_room_id, max_items=10)
+                if "id" in m
+            }
+            break
+        except KeyboardInterrupt:
+            LOGGER.info("Shutting down bot cleanly.")
+            return
+        except Exception as exc:
+            wait_sec = _backoff_seconds(exc, default_sec=10)
+            LOGGER.warning("Initial sync rate-limited/error (%s). Retrying in %ss...", exc, wait_sec)
+            time.sleep(wait_sec)
     LOGGER.info("Listening for new commands in room %s...", config.webex_room_id)
 
     while True:
@@ -59,7 +83,10 @@ def run_polling_mode(config: AppConfig, webex: WebexClient, router: CommandRoute
             LOGGER.info("Shutting down bot cleanly.")
             break
         except Exception as exc:
-            LOGGER.error("Polling error: %s", exc)
+            wait_sec = _backoff_seconds(exc, default_sec=config.poll_interval_sec)
+            LOGGER.error("Polling error (%s). Backing off %ss...", exc, wait_sec)
+            time.sleep(wait_sec)
+            continue
 
         time.sleep(config.poll_interval_sec)
 
