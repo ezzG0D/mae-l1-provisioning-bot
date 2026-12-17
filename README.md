@@ -2,6 +2,9 @@
 
 **IT26210 (DEVASC) Alternative Assessment — Group 6: Mae Team (4ITB)**
 
+- **Formal Project Documentation (PDF):** [docs/IT26210_MaeTeam_Formal_Documentation.pdf](docs/IT26210_MaeTeam_Formal_Documentation.pdf)
+- **Video Pitch & Live Demonstration:** https://www.youtube.com/watch?v=tveBxYYzJ7s
+
 A ChatOps-driven **Webex Teams Chatbot** built in Python that empowers Level 1 (L1) IT support technicians to execute safe, standardized network checks and basic interface provisioning on Cisco IOS XE devices using **NETCONF**, **REST APIs over HTTPS**, and an automated **Jenkins CI/CD testing pipeline**.
 
 ---
