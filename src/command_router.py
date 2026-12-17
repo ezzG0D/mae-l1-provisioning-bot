@@ -47,6 +47,14 @@ class CommandRouter:
                 return None
             text = text[slash_idx:].strip()
 
+        # Normalize smart/curly quotes from Webex rich-text copy/paste
+        text = (
+            text.replace("\u201c", '"')
+            .replace("\u201d", '"')
+            .replace("\u2018", "'")
+            .replace("\u2019", "'")
+        )
+
         try:
             tokens = shlex.split(text)
         except ValueError:
