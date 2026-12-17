@@ -149,6 +149,15 @@ class NetconfService:
             timeout=self.timeout,
         )
 
+    def _apply_config(self, conn: Any, payload: str) -> None:
+        """Apply NETCONF config via writable-running or candidate+commit automatically."""
+        caps = getattr(conn, "server_capabilities", None)
+        if caps and ":candidate" in caps and ":writable-running" not in caps:
+            conn.edit_config(target="candidate", config=payload)
+            conn.commit()
+        else:
+            conn.edit_config(target="running", config=payload)
+
     def get_interfaces(self) -> Dict[str, Any]:
         """Retrieve running interface configurations via NETCONF get_config."""
         try:
@@ -187,7 +196,7 @@ class NetconfService:
         payload = build_loopback_config_xml(lb_id, ip_addr, mask, desc)
         try:
             with self._connect() as conn:
-                conn.edit_config(target="running", config=payload)
+                self._apply_config(conn, payload)
             return {
                 "ok": True,
                 "host": self.host,
@@ -212,7 +221,7 @@ class NetconfService:
         payload = build_description_config_xml(iface, desc)
         try:
             with self._connect() as conn:
-                conn.edit_config(target="running", config=payload)
+                self._apply_config(conn, payload)
             return {
                 "ok": True,
                 "host": self.host,
@@ -232,7 +241,7 @@ class NetconfService:
         payload = build_delete_loopback_xml(lb_id)
         try:
             with self._connect() as conn:
-                conn.edit_config(target="running", config=payload)
+                self._apply_config(conn, payload)
             return {
                 "ok": True,
                 "host": self.host,
